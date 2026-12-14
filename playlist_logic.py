@@ -108,22 +108,12 @@ def merge_playlists(a: PlaylistMap, b: PlaylistMap) -> PlaylistMap:
 
 def compute_playlist_stats(playlists: PlaylistMap) -> Dict[str, object]:
     """Compute statistics across all playlists."""
-    all_songs: List[Song] = []
-    for songs in playlists.values():
-        all_songs.extend(songs)
-
+    all_songs = flatten_playlists(playlists)
     hype = playlists.get("Hype", [])
     chill = playlists.get("Chill", [])
     mixed = playlists.get("Mixed", [])
-
-    total = len(all_songs)
-    hype_ratio = len(hype) / total if total > 0 else 0.0
-
-    avg_energy = 0.0
-    if all_songs:
-        total_energy = sum(song.get("energy", 0) for song in all_songs)
-        avg_energy = total_energy / len(all_songs)
-
+    hype_ratio = calculate_hype_ratio(hype, all_songs)
+    avg_energy = calculate_average_energy(all_songs)
     top_artist, top_count = most_common_artist(all_songs)
 
     return {
@@ -136,6 +126,29 @@ def compute_playlist_stats(playlists: PlaylistMap) -> Dict[str, object]:
         "top_artist": top_artist,
         "top_artist_count": top_count,
     }
+
+
+def flatten_playlists(playlists: PlaylistMap) -> List[Song]:
+    """Combine every playlist into a single list of songs."""
+    all_songs: List[Song] = []
+    for songs in playlists.values():
+        all_songs.extend(songs)
+    return all_songs
+
+
+def calculate_hype_ratio(hype: List[Song], all_songs: List[Song]) -> float:
+    """Calculate the share of songs in the Hype playlist."""
+    total = len(all_songs)
+    return len(hype) / total if total > 0 else 0.0
+
+
+def calculate_average_energy(songs: List[Song]) -> float:
+    """Calculate the average energy across a list of songs."""
+    if not songs:
+        return 0.0
+
+    total_energy = sum(song.get("energy", 0) for song in songs)
+    return total_energy / len(songs)
 
 
 def most_common_artist(songs: List[Song]) -> Tuple[str, int]:
